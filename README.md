@@ -166,6 +166,8 @@ Connect to your TV via SSH or Telnet and run:
 luna-send -n 1 -f luna://com.webos.applicationManager/launch '{"id":"twitch.alanwynn.v1","params":{"channel":"CHANNEL_NAME"}}'
 ```
 
+Add `"chat":false` to open the stream with chat hidden. The yellow button brings it back. This needs Twitch to be in English.
+
 #### Using URL parameter (Development)
 
 If you're testing locally or via CLI:

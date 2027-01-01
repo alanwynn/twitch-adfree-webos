@@ -1,16 +1,18 @@
 // webOS sends `webOSRelaunch` instead of reloading when the app is already open.
 import {
   getChannelUrl,
-  getLaunchChannel,
-  getSystemLaunchParams
+  getSystemLaunchParams,
+  readLaunchParams
 } from '../utils/launch.js';
 
 document.addEventListener(
   'webOSRelaunch',
   (evt) => {
-    const channel = getLaunchChannel(evt.detail ?? getSystemLaunchParams());
+    const { channel, hideChat } = readLaunchParams(
+      evt.detail ?? getSystemLaunchParams()
+    );
     if (channel) {
-      window.location.href = getChannelUrl(channel);
+      window.location.href = getChannelUrl(channel, hideChat);
     }
   },
   true

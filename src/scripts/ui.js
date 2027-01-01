@@ -7,6 +7,7 @@ import {
   configGetDesc
 } from '../config.js';
 import '../style/ui.css';
+import { shouldHideChat } from '../utils/launch.js';
 import { APP_VERSION } from '../constants/global.constants.js';
 import {
   configOptions,
@@ -67,9 +68,9 @@ const latestVideo = 'nav[role="navigation"] + main video';
 
 const HOME_SELECTOR = 'a[href="/"]';
 const LOGIN_SELECTOR = 'a[href="/login"]';
-/** Twitch's own collapse/expand button for the chat (right column). */
-const CHAT_TOGGLE_SELECTOR =
-  '[data-a-target="right-column__toggle-collapse-btn"]';
+/** Twitch's own chat button, which is named after what it will do. */
+const HIDE_CHAT_SELECTOR = 'button[aria-label="Hide chat"]';
+const SHOW_CHAT_SELECTOR = 'button[aria-label="Show chat"]';
 const FOLLOWING_SELECTOR = 'a[href="/following"]';
 const DIRECTORY_SELECTOR = 'a[href="/directory"]';
 const SEARCH_SELECTOR = 'a[href="/search"]';
@@ -470,13 +471,30 @@ function showOptionsPanel(visible) {
 window.taf_showOptionsPanel = showOptionsPanel;
 
 /**
- * Toggles chat visibility by clicking Twitch's own collapse/expand button,
+ * Toggles chat visibility by clicking Twitch's own button,
  * so the real chat state is toggled (rather than just hiding the chat element).
  */
 function toggleTwitchChat() {
-  const toggleButton = document.querySelector(CHAT_TOGGLE_SELECTOR);
+  const toggleButton = document.querySelector(
+    `${HIDE_CHAT_SELECTOR}, ${SHOW_CHAT_SELECTOR}`
+  );
   if (toggleButton) {
     toggleButton.click();
+  }
+}
+
+let hideChatPending = shouldHideChat(window.location.search);
+
+/**
+ * Hides chat once for a launch that asked for it. A click can land before the
+ * page is ready for it, so this keeps trying until Twitch offers to show chat.
+ */
+function hideChatIfAsked() {
+  if (!hideChatPending) return;
+  if (document.querySelector(SHOW_CHAT_SELECTOR)) {
+    hideChatPending = false;
+  } else {
+    document.querySelector(HIDE_CHAT_SELECTOR)?.click();
   }
 }
 
@@ -706,6 +724,7 @@ function handleAdsAndConsentModals() {
     evaluateAdSuppression();
     dismissModals();
     removeLatestVideoPreview();
+    hideChatIfAsked();
   }
 
   function schedulePageCheck() {

@@ -1,28 +1,43 @@
 export const twitchUrl = 'https://lg.tv.twitch.tv/';
 
 /**
- * Reads the channel from webOS launch parameters, which arrive as JSON text on
- * real TVs and as an object in some environments.
+ * Reads webOS launch parameters, which arrive as JSON text on real TVs and as
+ * an object in some environments.
  *
  * @param {unknown} launchParams
- * @returns {string} Channel login, or an empty string when none was sent.
+ * @returns {{ channel: string, hideChat: boolean }} `channel` is empty when
+ * none was sent. Chat is only hidden when `chat` is exactly `false`.
  */
-export function getLaunchChannel(launchParams) {
+export function readLaunchParams(launchParams) {
+  let params;
   try {
-    const params =
+    params =
       typeof launchParams === 'string'
         ? JSON.parse(launchParams)
         : launchParams;
-    return typeof params?.channel === 'string' ? params.channel : '';
   } catch {
-    return '';
+    // Broken parameters count as none
   }
+  return {
+    channel: typeof params?.channel === 'string' ? params.channel : '',
+    hideChat: params?.chat === false
+  };
 }
 
 export function getSystemLaunchParams() {
   return (window.webOSSystem || window.PalmSystem)?.launchParams;
 }
 
-export function getChannelUrl(channel) {
-  return twitchUrl + encodeURIComponent(channel);
+/**
+ * The chat choice goes in the address so it survives the page load. It can't be
+ * a #hash, because changing only that doesn't reload a channel that's open.
+ */
+export function getChannelUrl(channel, hideChat = false) {
+  return (
+    twitchUrl + encodeURIComponent(channel) + (hideChat ? '?chat=off' : '')
+  );
+}
+
+export function shouldHideChat(search) {
+  return new URLSearchParams(search).get('chat') === 'off';
 }
