@@ -3,8 +3,8 @@
 ## Project
 
 Twitch AdFree — a webOS (LG TV) app that wraps the Twitch web client to block
-ads, auto-claim channel points, unlock subscriber-only VODs, add 7TV/BTTV
-emotes and chat overlay, etc. Based on
+ads, auto-claim channel points, unlock subscriber-only VODs, play live streams
+with the TV's own player, add a chat overlay, etc. Based on
 [webosbrew/youtube-webos](https://github.com/webosbrew/youtube-webos).
 
 - App id: `twitch.adamffdev.v1`
@@ -87,8 +87,7 @@ These fail on a clean checkout and are unrelated to most changes:
 
 - `npm run type-check` → `eslint.config.js(7,1): error TS2578: Unused
   '@ts-expect-error' directive.`
-- `npm run prettier-check` flags `pnpm-lock.yaml`, `src/scripts/emotes.js`,
-  `twitch.adamffdev.v1.manifest.json`.
+- `npm run prettier-check` flags `pnpm-lock.yaml`, `twitch.adamffdev.v1.manifest.json`.
 
 ## Conventions
 

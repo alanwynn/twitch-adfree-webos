@@ -16,7 +16,6 @@ Based on [youtube-webos](https://github.com/webosbrew/youtube-webos)
 - **Ad Blocking:** Mute and hide ads automatically
 - **Channel Points:** Automatically claims community points during streams
 - **Sub-only VODs:** View subscriber-only VODs without a subscription
-- **Emote Support:** Integrated support for 7TV and BTTV emotes in chat
 - **Performance:** Disable animations to improve performance on lower-end devices
 - **Auto-Accept:** Automatically reject cookies and accept mature content banner
 - **Chat Overlay:** Display chat as a transparent overlay on top of the video with customizable position, size, and font settings

@@ -228,11 +228,6 @@
   line-height: 0;
 }
 
-.emote {
-  height: 2.6rem;
-  vertical-align: middle;
-}
-
 /* #region Chat overlay --- */
 body.with-chat-overlay main.lbltmd {
   position: fixed !important;

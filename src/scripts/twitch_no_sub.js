@@ -4,11 +4,13 @@ import {
   PROXY_SERVER_KEYS,
   USE_CUSTOM_PROXY
 } from '../constants/config.constants';
+import { installNativePlayer } from './native_player';
 import patchAmazonWorkerSource from './patch_amazon_worker.js?source';
 import { installUsherXhrPatch } from './patch_usher_xhr';
 
 // Fix for "Pulsar" hls.js player used on lg.tv.twitch.tv
 installUsherXhrPatch();
+installNativePlayer();
 
 (function () {
   // From vaft script (https://github.com/pixeltris/TwitchAdSolutions/blob/master/vaft/vaft.user.js#L299)

@@ -306,12 +306,27 @@ async function fetchText(url) {
   return response.text();
 }
 
-function isLivePlaylistUrl(url) {
+export function isLivePlaylistUrl(url) {
   return (
     url.includes('.m3u8') &&
     url.includes('usher.ttvnw.net/api/') &&
     url.includes('/channel/hls/')
   );
+}
+
+let servedPlaylist = {};
+
+async function fetchLivePlaylist(originalUrl, url) {
+  const playlist = await fetchText(url);
+  servedPlaylist = { originalUrl, url };
+  return playlist;
+}
+
+/** Address of the playlist that was last handed out for `originalUrl`. */
+export function getServedPlaylistUrl(originalUrl) {
+  return servedPlaylist.originalUrl === originalUrl
+    ? servedPlaylist.url
+    : originalUrl;
 }
 
 function getLiveChannel(url) {
@@ -329,7 +344,10 @@ async function fetchProxiedPlaylist(originalUrl) {
     try {
       // eslint-disable-next-line no-await-in-loop
       return await withTimeout(
-        fetchText(buildProxiedUrl(server, originalUrl, channel)),
+        fetchLivePlaylist(
+          originalUrl,
+          buildProxiedUrl(server, originalUrl, channel)
+        ),
         Math.min(PROXY_TIMEOUT_MS, remaining)
       );
     } catch (e) {
@@ -374,7 +392,7 @@ async function fetchEmbeddedPlaylist(originalUrl) {
   const url = new URL(originalUrl);
   url.searchParams.set('token', token.value);
   url.searchParams.set('sig', token.signature);
-  return fetchText(url.href);
+  return fetchLivePlaylist(originalUrl, url.href);
 }
 
 async function getLivePlaylist(originalUrl) {

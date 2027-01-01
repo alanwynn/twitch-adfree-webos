@@ -1,5 +1,8 @@
 import { configRead, configAddChangeListener } from '../config.js';
-import { ENABLE_LOW_LATENCY } from '../constants/config.constants.js';
+import {
+  ENABLE_LOW_LATENCY,
+  ENABLE_NATIVE_PLAYER
+} from '../constants/config.constants.js';
 
 // Low Latency Variables
 let curVideo = null;
@@ -173,7 +176,9 @@ function stopLowLatencyMonitoring() {
  * Update low latency state based on configuration
  */
 function updateLowLatencyState() {
-  const enabled = configRead(ENABLE_LOW_LATENCY);
+  // The TV's own player controls its buffer, and stays close to live by itself.
+  const enabled =
+    configRead(ENABLE_LOW_LATENCY) && !configRead(ENABLE_NATIVE_PLAYER);
 
   lowLatencyEnabled = enabled;
 
@@ -198,9 +203,8 @@ function initLowLatency() {
   updateLowLatencyState();
 
   // Listen for configuration changes
-  configAddChangeListener(ENABLE_LOW_LATENCY, () => {
-    updateLowLatencyState();
-  });
+  configAddChangeListener(ENABLE_LOW_LATENCY, updateLowLatencyState);
+  configAddChangeListener(ENABLE_NATIVE_PLAYER, updateLowLatencyState);
 }
 
 // Initialize when DOM is ready

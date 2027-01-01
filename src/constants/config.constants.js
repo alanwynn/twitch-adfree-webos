@@ -2,7 +2,6 @@ export const CONFIG_KEY = 'taf-configuration';
 export const ENABLE_AD_BLOCK = 'enableAdBlock';
 export const DISABLE_ANIMATIONS = 'disableAnimations';
 export const SHOW_CLAIM_POINTS_MESSAGE = 'showClaimPointsMessage';
-export const LOAD_EMOTES = 'loadEmotes';
 export const ENABLE_CHAT_OVERLAY = 'enableChatOverlay';
 export const CHAT_POSITION = 'chatPosition';
 export const CHAT_OVERLAY_WIDTH = 'chatOverlayWidth';
@@ -10,6 +9,7 @@ export const CHAT_OVERLAY_HEIGHT = 'chatOverlayHeight';
 export const CHAT_OVERLAY_FONT_SIZE = 'chatOverlayFontSize';
 export const CHAT_OVERLAY_TRANSPARENCY = 'chatOverlayTransparency';
 export const ENABLE_LOW_LATENCY = 'enableLowLatency';
+export const ENABLE_NATIVE_PLAYER = 'enableNativePlayer';
 // Renamed from `useCustomProxy`, which older versions saved as on by default.
 export const USE_CUSTOM_PROXY = 'useProxyServers';
 export const MAX_PROXY_SERVERS = 5;
@@ -38,9 +38,13 @@ export const PROXY_SERVER_KEYS = [
 export const ACTION_RESET_CONFIG = 'actionResetConfig';
 
 export const configOptions = {
+  [ENABLE_NATIVE_PLAYER]: {
+    default: true,
+    desc: "Play live streams with the TV's own player (fewer freezes)"
+  },
   [ENABLE_LOW_LATENCY]: {
     default: false,
-    desc: 'Enable low latency mode (experimental)'
+    desc: "Enable low latency mode (only without the TV's own player)"
   },
   [ENABLE_AD_BLOCK]: { default: true, desc: 'Mute and hide ads automatically' },
   [DISABLE_ANIMATIONS]: {
@@ -51,12 +55,8 @@ export const configOptions = {
     default: true,
     desc: 'Display a notification when channel points are claimed'
   },
-  [LOAD_EMOTES]: {
-    default: true,
-    desc: 'Enable loading of 7TV, BTTV, and FFZ emotes in chat'
-  },
   [ENABLE_CHAT_OVERLAY]: {
-    default: true,
+    default: false,
     desc: 'Display chat as a transparent overlay on top of the video'
   },
   [CHAT_POSITION]: {
