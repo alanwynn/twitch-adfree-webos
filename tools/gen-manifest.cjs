@@ -22,8 +22,8 @@ fs.writeFileSync(
     title: appinfo.title,
     // appDescription: appinfo.appDescription,
     iconUri:
-      'https://raw.githubusercontent.com/adamff-dev/twitch-adfree-webos/refs/heads/main/assets/largeIcon.png',
-    sourceUrl: 'https://github.com/adamff-dev/twitch-adfree-webos',
+      'https://raw.githubusercontent.com/alanwynn/twitch-adfree-webos/refs/heads/main/assets/largeIcon.png',
+    sourceUrl: 'https://github.com/alanwynn/twitch-adfree-webos',
     rootRequired: false,
     ipkUrl: ipkfile,
     ipkHash: {

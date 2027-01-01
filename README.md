@@ -71,7 +71,7 @@ In order to autostart an application the following command needs to be executed
 via SSH or Telnet:
 
 ```sh
-luna-send-pub -n 1 'luna://com.webos.service.eim/addDevice' '{"appId":"twitch.adamffdev.v1","pigImage":"","mvpdIcon":""}'
+luna-send-pub -n 1 'luna://com.webos.service.eim/addDevice' '{"appId":"twitch.alanwynn.v1","pigImage":"","mvpdIcon":""}'
 ```
 
 This will make "Twitch AdFree" display as an eligible input application (next
@@ -85,7 +85,7 @@ constantly in the background, at the cost of increased idle memory usage.
 In order to disable autostart run this:
 
 ```sh
-luna-send-pub -n 1 'luna://com.webos.service.eim/deleteDevice' '{"appId":"twitch.adamffdev.v1"}'
+luna-send-pub -n 1 'luna://com.webos.service.eim/deleteDevice' '{"appId":"twitch.alanwynn.v1"}'
 ```
 
 ## Building
@@ -163,7 +163,7 @@ You can launch the app and navigate directly to a specific Twitch channel using 
 Connect to your TV via SSH or Telnet and run:
 
 ```sh
-luna-send -n 1 -f luna://com.webos.applicationManager/launch '{"id":"twitch.adamffdev.v1","params":{"channel":"CHANNEL_NAME"}}'
+luna-send -n 1 -f luna://com.webos.applicationManager/launch '{"id":"twitch.alanwynn.v1","params":{"channel":"CHANNEL_NAME"}}'
 ```
 
 #### Using URL parameter (Development)

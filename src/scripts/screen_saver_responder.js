@@ -2,7 +2,7 @@
 // Source: https://blog.illixion.com/2022/10/webos-prevent-screensaver/
 // Source: https://github.com/webosbrew/apps-repo/issues/60#issuecomment-1133907357
 
-const PACKAGE_NAME = 'twitch.adamffdev.v1';
+const PACKAGE_NAME = 'twitch.alanwynn.v1';
 
 function registerScreenSaver() {
   if (window.__tafScreenSaver) return;

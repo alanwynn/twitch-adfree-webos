@@ -7,11 +7,11 @@ ads, auto-claim channel points, unlock subscriber-only VODs, play live streams
 with the TV's own player, add a chat overlay, etc. Based on
 [webosbrew/youtube-webos](https://github.com/webosbrew/youtube-webos).
 
-- App id: `twitch.adamffdev.v1`
+- App id: `twitch.alanwynn.v1`
 - Source: JavaScript (ES modules). Bundled with webpack + Babel, linted with
   ESLint, formatted with Prettier, type-checked with `tsc -b` (checkJs).
 - Remotes:
-  - `origin` → https://github.com/adamff-dev/twitch-adfree-webos (push here)
+  - `origin` → https://github.com/alanwynn/twitch-adfree-webos (push here)
   - `upstream` → https://github.com/webosbrew/youtube-webos (base project)
 - Default branch: `main`.
 
@@ -28,7 +28,7 @@ the app runs no code from outside its own package. It can't use `import`.
 | `npm run prettier-check` | Prettier check over the repo |
 | `npm run build` | webpack production build → `dist/` |
 | `npm run package` | `ares-package -n dist` → `.ipk` in the repo root |
-| `npm run manifest` | generate `twitch.adamffdev.v1.manifest.json` (needs the ipk) |
+| `npm run manifest` | generate `twitch.alanwynn.v1.manifest.json` (needs the ipk) |
 | `npm run version` | sync `assets/appinfo.json` version from `package.json` + `git add` |
 | `npm run deploy` | install the ipk to a configured webOS device |
 | `npm run launch` | launch the app on the device |
@@ -64,17 +64,17 @@ git commit -m "bump version to X.Y.Z"
 
 ```sh
 npm run build       # webpack (production) -> dist/
-npm run package     # ares-package -n dist -> twitch.adamffdev.v1_<version>_all.ipk
-npm run manifest    # tools/gen-manifest.cjs -> twitch.adamffdev.v1.manifest.json
+npm run package     # ares-package -n dist -> twitch.alanwynn.v1_<version>_all.ipk
+npm run manifest    # tools/gen-manifest.cjs -> twitch.alanwynn.v1.manifest.json
 ```
 
 - `npm run package` packages `dist/` into
-  `twitch.adamffdev.v1_<version>_all.ipk` (id/version read from
+  `twitch.alanwynn.v1_<version>_all.ipk` (id/version read from
   `dist/appinfo.json`) in the repo root.
 - `npm run manifest` (`tools/gen-manifest.cjs`) reads `assets/appinfo.json` for
   `id`/`version`/`title`, computes the SHA-256 of the built
-  `twitch.adamffdev.v1_<version>_all.ipk`, and writes
-  `twitch.adamffdev.v1.manifest.json` (`ipkUrl` + `ipkHash.sha256`).
+  `twitch.alanwynn.v1_<version>_all.ipk`, and writes
+  `twitch.alanwynn.v1.manifest.json` (`ipkUrl` + `ipkHash.sha256`).
 - **Rebuild the ipk before regenerating the manifest** and re-run
   `npm run manifest` whenever the ipk changes — the hash must match the file.
 - `.ipk` and `.manifest.json` are gitignored. They are not committed; attach
@@ -87,7 +87,7 @@ These fail on a clean checkout and are unrelated to most changes:
 
 - `npm run type-check` → `eslint.config.js(7,1): error TS2578: Unused
   '@ts-expect-error' directive.`
-- `npm run prettier-check` flags `pnpm-lock.yaml`, `twitch.adamffdev.v1.manifest.json`.
+- `npm run prettier-check` flags `pnpm-lock.yaml`, `twitch.alanwynn.v1.manifest.json`.
 
 ## Conventions
 
