@@ -15,10 +15,9 @@ emotes and chat overlay, etc. Based on
   - `upstream` → https://github.com/webosbrew/youtube-webos (base project)
 - Default branch: `main`.
 
-The worker patch (`src/scripts/patch_amazon_worker.js`) is fetched at runtime
-from **GitHub Pages, served from the `main` branch**:
-`https://adamff-dev.github.io/twitch-adfree-webos/src/scripts/patch_amazon_worker.js?v=<APP_VERSION>`
-So changes to that file only reach users after they are pushed to `main`.
+The worker patch (`src/scripts/patch_amazon_worker.js`) is compiled and bundled
+into the user script as text (see the `?source` rule in `webpack.config.js`), so
+the app runs no code from outside its own package. It can't use `import`.
 
 ## Commands
 
@@ -44,7 +43,7 @@ The version lives in three places; keep them in sync:
 
 1. `package.json` `version` — source of truth.
 2. `src/constants/global.constants.js` `APP_VERSION` — **manual** (it is *not*
-   generated). Used to cache-bust the remote patch loader, so bump it too.
+   generated). Shown in the settings panel, so bump it too.
 3. `assets/appinfo.json` `version` — regenerated from `package.json` by
    `node tools/sync-version.cjs` (a.k.a. `npm run version`).
 

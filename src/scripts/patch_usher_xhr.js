@@ -11,10 +11,21 @@
 
 import { configRead } from '../config';
 import {
+  ENABLE_AD_BLOCK,
   MAX_PROXY_SERVERS,
   PROXY_SERVER_KEYS,
   USE_CUSTOM_PROXY
 } from '../constants/config.constants';
+import {
+  twitchGraphQLEndpoint,
+  webClientId
+} from '../constants/requests.constants';
+import { withTimeout } from '../utils/utils';
+
+// A proxy that hangs must not hold up playback.
+const PROXY_TIMEOUT_MS = 3000;
+const PROXY_BUDGET_MS = 6000;
+const EMBEDDED_PLAYLIST_TIMEOUT_MS = 4000;
 
 const resolutions = {
   '160p30': {
@@ -287,6 +298,14 @@ function buildProxiedUrl(server, originalUrl, channel) {
   return mergeOriginalQuery(trimmed, originalUrl);
 }
 
+async function fetchText(url) {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+  return response.text();
+}
+
 function isLivePlaylistUrl(url) {
   return (
     url.includes('.m3u8') &&
@@ -295,51 +314,81 @@ function isLivePlaylistUrl(url) {
   );
 }
 
-async function proxyLivePlaylist(xhr, originalUrl, fallback) {
-  let servers = [];
-  let channel = null;
+function getLiveChannel(url) {
+  return new URL(url).pathname.match(/\/channel\/hls\/([^.]+)\.m3u8/)?.[1];
+}
 
-  try {
-    if (configRead(USE_CUSTOM_PROXY)) {
-      servers = getProxyServers();
-    }
+async function fetchProxiedPlaylist(originalUrl) {
+  const channel = getLiveChannel(originalUrl);
+  const deadline = Date.now() + PROXY_BUDGET_MS;
 
-    const channelMatch = new URL(originalUrl).pathname.match(
-      /\/channel\/hls\/([^.]+)\.m3u8/
-    );
-    if (channelMatch) {
-      channel = channelMatch[1];
+  for (const server of getProxyServers()) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      return await withTimeout(
+        fetchText(buildProxiedUrl(server, originalUrl, channel)),
+        Math.min(PROXY_TIMEOUT_MS, remaining)
+      );
+    } catch (e) {
+      console.warn('[TAF] Proxy server failed for live playback', server, e);
     }
-  } catch (e) {
-    console.warn('[TAF] Failed to read proxy config for luminous playback', e);
   }
+  return null;
+}
 
-  if (channel && servers.length > 0) {
-    for (const server of servers) {
-      try {
-        // eslint-disable-next-line no-await-in-loop
-        const response = await fetch(
-          buildProxiedUrl(server, originalUrl, channel)
-        );
-
-        if (response.ok) {
-          // eslint-disable-next-line no-await-in-loop
-          const playlistBody = await response.text();
-          respondWith(
-            xhr,
-            response.status,
-            playlistBody,
-            'application/vnd.apple.mpegurl'
-          );
-          return;
+/**
+ * Twitch puts ads in streams opened by its own player, but not in those opened
+ * by an embedded one. Asks for the same stream as an anonymous embedded player.
+ * Player types and query hash from Twitch Lite (MIT, adamff-dev).
+ */
+async function fetchEmbeddedPlaylist(originalUrl) {
+  const response = await fetch(twitchGraphQLEndpoint, {
+    method: 'POST',
+    headers: {
+      'Client-ID': webClientId,
+      'Content-Type': 'text/plain;charset=UTF-8'
+    },
+    body: JSON.stringify({
+      operationName: 'PlaybackAccessToken',
+      variables: {
+        isLive: true,
+        isVod: false,
+        login: getLiveChannel(originalUrl),
+        vodID: '',
+        playerType: 'embed'
+      },
+      extensions: {
+        persistedQuery: {
+          version: 1,
+          sha256Hash:
+            '0828119ded1c13477966434e15800ff57ddacf13ba1911c129dc2200705b0712'
         }
-      } catch (e) {
-        console.warn('[TAF] Proxy server failed for live playback', server, e);
       }
-    }
-  }
+    })
+  });
+  const token = (await response.json()).data.streamPlaybackAccessToken;
 
-  fallback();
+  const url = new URL(originalUrl);
+  url.searchParams.set('token', token.value);
+  url.searchParams.set('sig', token.signature);
+  return fetchText(url.href);
+}
+
+async function getLivePlaylist(originalUrl) {
+  if (configRead(USE_CUSTOM_PROXY)) {
+    const proxied = await fetchProxiedPlaylist(originalUrl);
+    if (proxied) return proxied;
+  }
+  if (configRead(ENABLE_AD_BLOCK)) {
+    return withTimeout(
+      fetchEmbeddedPlaylist(originalUrl),
+      EMBEDDED_PLAYLIST_TIMEOUT_MS
+    );
+  }
+  return null;
 }
 
 export function installUsherXhrPatch() {
@@ -348,7 +397,13 @@ export function installUsherXhrPatch() {
   window.XMLHttpRequest = class extends oldXHR {
     open(method, url, ...rest) {
       this._tafUrl = url;
+      this._tafRequest = {};
       return super.open(method, url, ...rest);
+    }
+
+    abort() {
+      this._tafRequest = null;
+      return super.abort();
     }
 
     send(body) {
@@ -364,30 +419,39 @@ export function installUsherXhrPatch() {
         return;
       }
 
-      // Redirect live HLS playlist requests through the configured proxy
-      // servers, falling back to the next one and finally to the direct URL.
+      // The player may abort or reuse this object while a playlist is being
+      // prepared, and a late answer must not reach it.
+      const request = this._tafRequest;
+      const isCurrent = () => this._tafRequest === request;
+      const respond = (playlist) => {
+        if (isCurrent()) {
+          respondWith(this, 200, playlist, 'application/vnd.apple.mpegurl');
+        }
+      };
+      const fallback = () => {
+        if (isCurrent()) {
+          super.send(body);
+        }
+      };
+
       if (isLivePlaylistUrl(url)) {
-        proxyLivePlaylist(this, url, () => super.send(body));
+        getLivePlaylist(url)
+          .then((playlist) => (playlist ? respond(playlist) : fallback()))
+          .catch((err) => {
+            console.warn('[TAF] Using the original live playlist', err);
+            fallback();
+          });
         return;
       }
 
       // Patch playlist from unmuted to muted segments
       if (url.includes('cloudfront') && url.includes('.m3u8')) {
-        fetch(url)
-          .then((response) => response.text())
-          .then((playlistBody) => {
-            respondWith(
-              this,
-              200,
-              playlistBody.replace(/-unmuted/g, '-muted'),
-              'application/vnd.apple.mpegurl'
-            );
-          })
+        fetchText(url)
+          .then((playlist) => respond(playlist.replace(/-unmuted/g, '-muted')))
           .catch((err) => {
             console.warn('[TAF] Failed to patch muted playlist', err);
-            super.send(body);
+            fallback();
           });
-
         return;
       }
 
@@ -397,18 +461,11 @@ export function installUsherXhrPatch() {
           .split('.m3u8')[0];
 
         buildFakeVodPlaylist(vodId)
-          .then((playlist) => {
-            if (playlist) {
-              respondWith(this, 200, playlist, 'application/vnd.apple.mpegurl');
-            } else {
-              super.send(body);
-            }
-          })
+          .then((playlist) => (playlist ? respond(playlist) : fallback()))
           .catch((err) => {
             console.warn('[TAF] Failed to build fake VOD playlist', err);
-            super.send(body);
+            fallback();
           });
-
         return;
       }
 

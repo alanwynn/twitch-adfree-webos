@@ -24,7 +24,20 @@ const makeConfig = () => [
     module: {
       rules: [
         {
+          // Worker code is injected as text, so it can't import polyfills.
+          test: /\.js$/i,
+          resourceQuery: /source/,
+          type: 'asset/source',
+          loader: 'babel-loader',
+          options: {
+            configFile: false,
+            sourceType: 'script',
+            presets: ['@babel/preset-env']
+          }
+        },
+        {
           test: /\.[mc]?js$/i,
+          resourceQuery: { not: [/source/] },
 
           loader: 'babel-loader',
           exclude: [

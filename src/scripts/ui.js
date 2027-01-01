@@ -45,7 +45,7 @@ const contentClassificationSelector =
  * - `spectating-ad-banner`: ads shown while spectating another channel.
  * - Class selectors below are legacy fallbacks for older player builds.
  */
-const AD_SIGNAL_SELECTORS = [
+const AD_SIGNAL_SELECTOR = [
   '[data-a-target="video-ad-label"]',
   '[data-a-target="video-ad-countdown"]',
   '[data-a-target="ad-countdown-progress-bar"]',
@@ -54,8 +54,11 @@ const AD_SIGNAL_SELECTORS = [
   '[data-a-target="spectating-ad-banner"]',
   '.player-ad-overlay',
   '.video-player__ad--overlay',
-  '.r-2dbvay'
-];
+  '.r-2dbvay',
+  '[data-a-target="video-player"] [data-a-target="banner-ad-container"]'
+].join();
+/** Least time between page checks, so busy chats don't trigger one per message. */
+const PAGE_CHECK_MS = 250;
 /** No ad UI for this long after the last signal before restoring playback. */
 const AD_END_HOLD_MS = 3000;
 /** Re-apply mute / zero volume while suppressed (player often resets them mid-ad). */
@@ -536,7 +539,7 @@ export function showNotification(text, time = 7000, type = 'success') {
 
   const elm = document.createElement('div');
   const elmInner = document.createElement('div');
-  elmInner.innerHTML = text;
+  elmInner.textContent = text;
   elmInner.classList.add('message');
   elmInner.classList.add('message-hidden');
   elmInner.classList.add(`message-${type}`);
@@ -575,21 +578,7 @@ function initRemoveAnimations() {
 }
 
 function adBreakSignalsPresent() {
-  for (const sel of AD_SIGNAL_SELECTORS) {
-    try {
-      if (document.querySelector(sel)) return true;
-    } catch {
-      /* invalid selector in a future deploy */
-    }
-  }
-  const videoPlayer = document.querySelector('[data-a-target="video-player"]');
-  if (
-    videoPlayer &&
-    videoPlayer.querySelector('[data-a-target="banner-ad-container"]')
-  ) {
-    return true;
-  }
-  return false;
+  return document.querySelector(AD_SIGNAL_SELECTOR) !== null;
 }
 
 /**
@@ -617,7 +606,8 @@ function handleAdsAndConsentModals() {
   let suppressPlayback = false;
   let endHoldTimer = null;
   let reapplyTimer = null;
-  let evalScheduled = false;
+  let checkTimer = null;
+  let lastCheckAt = 0;
 
   function clearEndHoldTimer() {
     if (endHoldTimer) {
@@ -713,13 +703,20 @@ function handleAdsAndConsentModals() {
     startReapplyLoop();
   }
 
-  function scheduleEval() {
-    if (evalScheduled) return;
-    evalScheduled = true;
-    requestAnimationFrame(() => {
-      evalScheduled = false;
-      evaluateAdSuppression();
-    });
+  function checkPage() {
+    lastCheckAt = Date.now();
+    evaluateAdSuppression();
+    dismissModals();
+    removeLatestVideoPreview();
+  }
+
+  function schedulePageCheck() {
+    if (checkTimer) return;
+    const wait = Math.max(0, lastCheckAt + PAGE_CHECK_MS - Date.now());
+    checkTimer = setTimeout(() => {
+      checkTimer = null;
+      checkPage();
+    }, wait);
   }
 
   /** Player swaps <video> nodes mid-ad; these fire when the new element loads or unmutes. */
@@ -738,13 +735,9 @@ function handleAdsAndConsentModals() {
     document.addEventListener(evtName, onVideoAdLifecycle, true);
   }
 
-  configAddChangeListener(ENABLE_AD_BLOCK, () => {
-    scheduleEval();
-  });
+  configAddChangeListener(ENABLE_AD_BLOCK, schedulePageCheck);
 
-  const observer = new MutationObserver(() => {
-    scheduleEval();
-
+  function dismissModals() {
     // Auto-reject cookies if the modal is present
     const rejectCookiesButton = document.querySelector(REJECT_COOKIES_SELECTOR);
     const modalSvg = document.querySelector(MODAL_SVG_SELECTOR);
@@ -764,21 +757,23 @@ function handleAdsAndConsentModals() {
       acceptAdultContentButton.previousElementSibling.click();
       showNotification('Mature content warning dismissed automatically');
     }
+  }
 
+  function removeLatestVideoPreview() {
     // Remove the channel home latest video preview to improve performance and prevent potential crashes
     // (This is a known Twitch bug)
     const posterElement = document.querySelector(latestVideo);
     if (posterElement) {
       posterElement.remove();
     }
-  });
+  }
 
-  observer.observe(document.body, {
+  new MutationObserver(schedulePageCheck).observe(document.body, {
     childList: true,
     subtree: true
   });
 
-  scheduleEval();
+  schedulePageCheck();
 }
 
 function initKeyListeners() {

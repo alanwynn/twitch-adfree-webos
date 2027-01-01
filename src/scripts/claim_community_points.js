@@ -14,7 +14,7 @@ import { getAuthToken, getTwitchUsername } from '../utils/utils.js';
 const claimIntervalMillis = 60000;
 
 // Global variables
-let currentChannelLogin;
+let currentChannelLogin = null;
 let claimInterval;
 
 // #region Functions to handle Twitch API requests
@@ -128,11 +128,10 @@ async function claimPointsRoutine() {
     const currentPoints =
       claimResponse?.[0]?.data?.claimCommunityPoints?.currentPoints;
 
-    let message;
-    if (pointsEarned) {
-      message = `+${pointsEarned} community points!`;
-      if (currentPoints && configRead(SHOW_CLAIM_POINTS_MESSAGE)) {
-        message += `<br>Current points: ${Number(currentPoints).toLocaleString()}`;
+    if (pointsEarned && configRead(SHOW_CLAIM_POINTS_MESSAGE)) {
+      let message = `+${pointsEarned} community points!`;
+      if (currentPoints) {
+        message += `\nCurrent points: ${Number(currentPoints).toLocaleString()}`;
       }
       showNotification(message, 10000);
     }
@@ -150,27 +149,18 @@ authToken = getAuthToken();
 
 // Note: an alternative way is to listen to DOM changes with MutationObserver.
 // Twitch username is in element "main section:first-of-type div.tw-root--theme-light h3"
-setInterval(async () => {
-  const newUsername = getTwitchUsername(window.location.href);
-  if (newUsername && newUsername !== currentChannelLogin) {
-    currentChannelLogin = newUsername;
+setInterval(() => {
+  const channelLogin = getTwitchUsername(window.location.href);
+  if (channelLogin === currentChannelLogin) {
+    return;
+  }
 
-    if (newUsername == 'search' || !newUsername) {
-      // Reset the interval if the user is not on a channel page
-      if (claimInterval) {
-        clearInterval(claimInterval);
-        claimInterval = null;
-      }
-      return;
-    }
+  currentChannelLogin = channelLogin;
+  clearInterval(claimInterval);
 
-    // Run immediately
-    await claimPointsRoutine();
-    // Repeat every 1 minute
-    claimInterval = setInterval(
-      async () => await claimPointsRoutine(),
-      claimIntervalMillis
-    );
+  if (channelLogin) {
+    claimPointsRoutine();
+    claimInterval = setInterval(claimPointsRoutine, claimIntervalMillis);
   }
 }, 1000);
 

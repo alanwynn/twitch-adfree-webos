@@ -4,12 +4,8 @@ import {
   PROXY_SERVER_KEYS,
   USE_CUSTOM_PROXY
 } from '../constants/config.constants';
-import { APP_VERSION } from '../constants/global.constants';
+import patchAmazonWorkerSource from './patch_amazon_worker.js?source';
 import { installUsherXhrPatch } from './patch_usher_xhr';
-
-const patchAmazonWorkerUrl =
-  'https://adamff-dev.github.io/twitch-adfree-webos/src/scripts/patch_amazon_worker.js?v=' +
-  APP_VERSION; // For cache busting
 
 // Fix for "Pulsar" hls.js player used on lg.tv.twitch.tv
 installUsherXhrPatch();
@@ -27,10 +23,16 @@ installUsherXhrPatch();
   const oldWorker = window.Worker;
 
   window.Worker = class Worker extends oldWorker {
-    constructor(twitchBlobUrl) {
-      let workerString = getWasmWorkerJs(
-        `${twitchBlobUrl.replace(/'/g, '%27')}`
-      );
+    constructor(workerUrl, options) {
+      const url = String(workerUrl);
+      const workerString = getWasmWorkerJs(url.replace(/'/g, '%27'));
+
+      // Only the Amazon IVS player loads its code with importScripts. Others,
+      // such as the hls.js worker, don't need the patch.
+      if (url.startsWith('blob:') && !workerString.includes('importScripts')) {
+        super(workerUrl, options);
+        return;
+      }
 
       const useProxy = configRead(USE_CUSTOM_PROXY);
       const proxyServers = PROXY_SERVER_KEYS.map((key) => configRead(key))
@@ -41,18 +43,16 @@ installUsherXhrPatch();
       const blobUrl = URL.createObjectURL(
         new Blob([
           `
-            useProxy = ${JSON.stringify(useProxy)};
-            proxyServers = ${JSON.stringify(proxyServers)};
+            var useProxy = ${JSON.stringify(useProxy)};
+            var proxyServers = ${JSON.stringify(proxyServers)};
 
-            importScripts(
-              '${patchAmazonWorkerUrl}',
-            );
+            ${patchAmazonWorkerSource}
 
             ${workerString}
         `
         ])
       );
-      super(blobUrl);
+      super(blobUrl, options);
     }
   };
 })();

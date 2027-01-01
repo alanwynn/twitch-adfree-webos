@@ -195,6 +195,33 @@ function buildProxiedUrl(server, originalUrl, channel) {
 
 const oldFetch = self.fetch;
 
+// A proxy that hangs must not hold up playback.
+const PROXY_TIMEOUT_MS = 3000;
+const PROXY_BUDGET_MS = 6000;
+
+function fetchProxiedPlaylist(request, opt, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Timed out')), ms);
+    oldFetch(request, opt)
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        return response.text();
+      })
+      .then((body) =>
+        resolve(
+          new Response(body, {
+            status: 200,
+            headers: { 'Content-Type': 'application/vnd.apple.mpegurl' }
+          })
+        )
+      )
+      .catch(reject)
+      .then(() => clearTimeout(timer));
+  });
+}
+
 self.fetch = async function (input, opt) {
   let url;
   if (input instanceof Request) {
@@ -220,7 +247,7 @@ self.fetch = async function (input, opt) {
 
   // Block Sentry requests
   if (url.includes('ingest.sentry.io')) {
-    return;
+    return new Response(null, { status: 204 });
   }
 
   // Redirect live HLS playlist requests through the configured proxy servers.
@@ -245,17 +272,21 @@ self.fetch = async function (input, opt) {
 
         // Try each proxy server in order, falling back to the next one when a
         // server fails. If every server fails, fall through to the direct URL.
+        const deadline = Date.now() + PROXY_BUDGET_MS;
         for (const server of proxyList) {
+          const remaining = deadline - Date.now();
+          if (remaining <= 0) break;
           const newUrl = buildProxiedUrl(server, url, channel);
           const request =
             input instanceof Request ? new Request(newUrl, input) : newUrl;
 
           try {
             // eslint-disable-next-line no-await-in-loop
-            const proxied = await oldFetch(request, opt);
-            if (proxied && proxied.ok) {
-              return proxied;
-            }
+            return await fetchProxiedPlaylist(
+              request,
+              opt,
+              Math.min(PROXY_TIMEOUT_MS, remaining)
+            );
           } catch (e) {
             console.warn('Proxy server failed, trying next:', server, e);
           }

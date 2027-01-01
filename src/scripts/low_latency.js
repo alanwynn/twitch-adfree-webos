@@ -10,6 +10,14 @@ let banner = null;
 let lowLatencyEnabled = false;
 let showBanner = true;
 let lowLatencyInterval = null;
+const videoObserver = new MutationObserver(() => {
+  checkCurVideo();
+  if (curVideo && curVideo.buffered.length > 0) {
+    // Video might have changed, reset stats
+    minDiff = 9999;
+    avgAboveDiff = 0;
+  }
+});
 
 /**
  * Find and set the current video element
@@ -133,7 +141,9 @@ function startLowLatencyMonitoring() {
   // Initialize immediately
   initializeLowLatency();
 
-  // Check every second
+  videoObserver.observe(document.body, { childList: true, subtree: true });
+
+  // Check every 5 seconds
   lowLatencyInterval = setInterval(() => {
     checkLatency();
   }, 5000);
@@ -147,6 +157,7 @@ function stopLowLatencyMonitoring() {
     clearInterval(lowLatencyInterval);
     lowLatencyInterval = null;
   }
+  videoObserver.disconnect();
 
   if (banner) {
     banner.style.display = 'none';
@@ -189,23 +200,6 @@ function initLowLatency() {
   // Listen for configuration changes
   configAddChangeListener(ENABLE_LOW_LATENCY, () => {
     updateLowLatencyState();
-  });
-
-  // Re-initialize when video changes (e.g., switching streams)
-  const observer = new MutationObserver(() => {
-    if (lowLatencyEnabled) {
-      checkCurVideo();
-      if (curVideo && curVideo.buffered.length > 0) {
-        // Video might have changed, reset stats
-        minDiff = 9999;
-        avgAboveDiff = 0;
-      }
-    }
-  });
-
-  observer.observe(document.body, {
-    childList: true,
-    subtree: true
   });
 }
 

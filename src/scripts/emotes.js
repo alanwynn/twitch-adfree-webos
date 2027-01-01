@@ -5,6 +5,7 @@ import {
   twitchGraphQLEndpoint,
   xDeviceId
 } from '../constants/requests.constants';
+import { splitEmotes } from '../utils/emotes';
 import { getAuthToken, getTwitchUsername } from '../utils/utils';
 import { showNotification } from './ui';
 
@@ -104,7 +105,10 @@ import { showNotification } from './ui';
     }
     const { sets } = setsRoot;
     let setIds;
-    if (Array.isArray(setsRoot.default_sets) && setsRoot.default_sets.length > 0) {
+    if (
+      Array.isArray(setsRoot.default_sets) &&
+      setsRoot.default_sets.length > 0
+    ) {
       setIds = setsRoot.default_sets;
     } else if (setsRoot.room?.set != null) {
       setIds = [setsRoot.room.set];
@@ -155,48 +159,28 @@ import { showNotification } from './ui';
     }
   }
 
-  function replaceEmotes(text) {
-    if (!text) return text;
+  const findEmoteUrl = (name) =>
+    emoteMap7tv.get(name) || emoteMapBttv.get(name) || emoteMapFfz.get(name);
 
-    let replacedText = text;
-    // Replace emote names using a split-and-rebuild approach to avoid regex issues
-    if (
-      emoteMap7tv.size === 0 &&
-      emoteMapBttv.size === 0 &&
-      emoteMapFfz.size === 0
-    ) {
-      return replacedText;
-    }
-
-    // Build a Set of emote names for fast lookup
-
-    // Split text into words and non-word separators
-    const parts = replacedText.split(/(\s+)/);
-
-    // Replace each part that matches an emote name
-    for (let i = 0; i < parts.length; i++) {
-      const part = parts[i];
-      const url7tv = emoteMap7tv.get(part);
-      const urlBttv = emoteMapBttv.get(part);
-      const urlFfz = emoteMapFfz.get(part);
-      const url = url7tv || urlBttv || urlFfz;
-      if (url) {
-        parts[i] = `<img src="${url}" alt="${part}" class="emote">`;
-      }
-    }
-
-    replacedText = parts.join('');
-
-    return replacedText;
-  }
   function processChatMessage(node) {
-    if (node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
-      const replacedText = replaceEmotes(node.textContent);
-      if (replacedText !== node.textContent) {
-        const span = document.createElement('span');
-        span.innerHTML = replacedText;
-        node.replaceWith(span);
+    if (node.nodeType === Node.TEXT_NODE) {
+      const parts = splitEmotes(node.textContent, findEmoteUrl);
+      if (!parts) {
+        return;
       }
+      const span = document.createElement('span');
+      for (const part of parts) {
+        if (typeof part === 'string') {
+          span.appendChild(document.createTextNode(part));
+        } else {
+          const img = document.createElement('img');
+          img.src = part.url;
+          img.alt = part.name;
+          img.className = 'emote';
+          span.appendChild(img);
+        }
+      }
+      node.replaceWith(span);
     } else if (node.nodeType === Node.ELEMENT_NODE) {
       node.childNodes.forEach(processChatMessage);
     }
@@ -204,19 +188,26 @@ import { showNotification } from './ui';
 
   function observeChat() {
     const observer = new MutationObserver((mutations) => {
-      if (!document.querySelector(CHAT_SELECTOR)) {
+      if (
+        emoteMap7tv.size + emoteMapBttv.size + emoteMapFfz.size === 0 ||
+        !configRead(LOAD_EMOTES)
+      ) {
         return;
       }
+      const messages = [];
       mutations.forEach((mutation) => {
         mutation.addedNodes.forEach((node) => {
           if (
             node.nodeType === Node.ELEMENT_NODE &&
             node.classList.contains(MESSAGE_SELECTOR)
           ) {
-            processChatMessage(node);
+            messages.push(node);
           }
         });
       });
+      if (messages.length > 0 && document.querySelector(CHAT_SELECTOR)) {
+        messages.forEach(processChatMessage);
+      }
     });
 
     observer.observe(document, { childList: true, subtree: true });
@@ -233,10 +224,6 @@ import { showNotification } from './ui';
         emoteMap7tv = new Map(); // Reset emote map for the new channel
         emoteMapBttv = new Map();
         emoteMapFfz = new Map();
-
-        if (newUsername == 'search' || !newUsername) {
-          return;
-        }
 
         authToken = getAuthToken();
 

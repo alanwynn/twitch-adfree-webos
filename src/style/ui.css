@@ -205,6 +205,7 @@
   transition: all 0.3s ease-in-out;
   opacity: 1;
   line-height: 1;
+  white-space: pre-line;
   float: right;
 }
 

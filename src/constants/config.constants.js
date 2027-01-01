@@ -10,7 +10,8 @@ export const CHAT_OVERLAY_HEIGHT = 'chatOverlayHeight';
 export const CHAT_OVERLAY_FONT_SIZE = 'chatOverlayFontSize';
 export const CHAT_OVERLAY_TRANSPARENCY = 'chatOverlayTransparency';
 export const ENABLE_LOW_LATENCY = 'enableLowLatency';
-export const USE_CUSTOM_PROXY = 'useCustomProxy';
+// Renamed from `useCustomProxy`, which older versions saved as on by default.
+export const USE_CUSTOM_PROXY = 'useProxyServers';
 export const MAX_PROXY_SERVERS = 5;
 /**
  * Default proxy servers. These are URL-prefix proxies: the full Twitch HLS URL
@@ -80,8 +81,8 @@ export const configOptions = {
     desc: 'Chat overlay background transparency (0-100%)'
   },
   [USE_CUSTOM_PROXY]: {
-    default: true,
-    desc: 'Use proxy servers for HLS streaming (experimental)'
+    default: false,
+    desc: 'Use third-party proxy servers for streams (experimental)'
   },
   [PROXY_SERVER_1]: { default: PROXY_SERVERS[0], desc: 'Proxy server 1' },
   [PROXY_SERVER_2]: { default: PROXY_SERVERS[1], desc: 'Proxy server 2' },
