@@ -180,15 +180,6 @@
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-.github-icon {
-  width: 25px;
-  height: 25px;
-  vertical-align: middle;
-  filter: invert(100%);
-  margin-left: 5px;
-  margin-right: 4px;
-}
-
 .taf-notification-container {
   position: fixed;
   right: 10px;

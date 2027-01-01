@@ -437,9 +437,7 @@ function createOptionsPanel() {
   const footer = document.createElement('footer');
   footer.classList.add('taf-footer');
   const versionInfo = document.createElement('p');
-  versionInfo.innerHTML = `v${APP_VERSION} &mdash; <a href="https://github.com/adamff-dev" target="_blank" rel="noopener noreferrer">
-  <img src="https://github.githubassets.com/favicons/favicon.png" alt="github.com" class="github-icon">adamff-dev
-</a>`;
+  versionInfo.textContent = `v${APP_VERSION}`;
   footer.appendChild(versionInfo);
   elmContainer.appendChild(footer);
 

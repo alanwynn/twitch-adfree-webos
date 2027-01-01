@@ -1,24 +1,46 @@
 # Twitch AdFree
 
-> [!WARNING]
-> **This version is no longer maintained.** There will be no more updates or fixes for Twitch AdFree.
->
-> Please use **[Twitch Lite](https://github.com/adamff-dev/twitch-lite-webos)** instead: a new, independent Twitch client for LG webOS TVs that is better in performance and features. It is much lighter (a single small page with no frameworks, built for entry-level TVs) and has more features, such as a synchronized chat replay for past broadcasts, resuming where you left a video, live alerts when a channel you follow goes live, FrankerFaceZ emotes on top of Twitch, 7TV and BetterTTV, restoring the audio of muted VOD segments, and a QR sign-in.
->
-> Download it from the [latest release](https://github.com/adamff-dev/twitch-lite-webos/releases/latest).
+Twitch for LG webOS TVs, without the ads. Live streams play in the TV's own video player at the original quality, and channel points are claimed while you watch.
 
-A webOS application that enhances your Twitch viewing experience by blocking ads, automatically claiming channel points, bypassing subscriber-only VOD restrictions, and providing additional features like emote support and improved chat styles.
+This is a modified version of Twitch AdFree 1.6.6, changed since January 2027. The app itself builds on [youtube-webos](https://github.com/webosbrew/youtube-webos).
 
-Based on [youtube-webos](https://github.com/webosbrew/youtube-webos)
+## What's changed since the fork
+
+**Playback**
+
+- Live streams play in the TV's own player. webOS forces a full memory clean-up every 5 seconds while a web page feeds it video, and the picture froze each time. On a webOS 5 TV, the old player froze 16 times in 80 seconds. The new one didn't freeze in the same kind of test.
+- If the TV's player can't start or stops, the app goes back to the web player by itself.
+- Streams start at the original quality instead of working up to it. You can still pick another quality in Twitch's menu.
+- Live streams are requested the way an embedded player asks for them, which has been free of ads in testing. The old ad blocking is still there as a backup.
+
+**Launching**
+
+- Opening the app with a channel name goes to that channel, whether the app was closed or already running.
+
+**Safety**
+
+- Chat messages and notifications are shown as plain text, so nobody can slip HTML into the page through chat.
+- All code ships inside the app. Nothing is downloaded and run when it starts.
+- Third-party proxies are off by default, and have a time limit if you turn them on.
+
+**Removed or turned off**
+
+- 7TV and BTTV emotes are gone.
+- The chat overlay is still available, but off by default.
+
+**Identity**
+
+- The app ID is now `twitch.alanwynn.v1`, so the Homebrew store can't replace it with another version. The TV treats it as a separate app. If you have the original installed, remove it before signing in to this one, because removing it also deletes the Twitch sign-in and settings they share.
 
 ## Features
 
-- **Ad Blocking:** Mute and hide ads automatically
+- **Ad Blocking:** Avoids ads on live streams, and mutes and hides any that get through
+- **Native Playback:** Plays live streams in the TV's own player at the original quality
 - **Channel Points:** Automatically claims community points during streams
 - **Sub-only VODs:** View subscriber-only VODs without a subscription
 - **Performance:** Disable animations to improve performance on lower-end devices
 - **Auto-Accept:** Automatically reject cookies and accept mature content banner
-- **Chat Overlay:** Display chat as a transparent overlay on top of the video with customizable position, size, and font settings
+- **Chat Overlay (off by default):** Display chat as a transparent overlay on top of the video with customizable position, size, and font settings
 - **Status Messages:** Optional notifications for blocked ads and claimed channel points
 - **Navigation Shortcuts:** Navigate through top navigation using number keys:
   - 1️⃣ — Home
@@ -30,36 +52,14 @@ Based on [youtube-webos](https://github.com/webosbrew/youtube-webos)
 
 ## Screenshots
 
-![Settings Screen](https://raw.githubusercontent.com/adamff-dev/twitch-adfree-webos/refs/heads/main/screenshots/settings.png)
-
-## Contribution
-
-We welcome contributions of any kind — code, documentation, bug reports, or feature suggestions.
-
-If you find this project helpful and want to support its development, consider making a donation.
-
-Your support helps keep the project active and maintained. Thank you! 🙌
-
-<div style="display: flex; gap: 10px;">
-  <a target="_blank" href="https://www.buymeacoffee.com/rSiZtB3"><img style="height: 50px" src="https://i.imgur.com/KCk0bxY.png" /></a>
-  <a target="_blank" href="https://www.paypal.com/donate/?hosted_button_id=3T9XNAPWW36Z2"><img style="height: 50px" src="https://i.imgur.com/Z3x38ey.png" /></a>
-</div>
-
-## Cryptocurrency Donations
-
-You can also support the project with cryptocurrency:
-
-- **Bitcoin:** `bc1qrcdyq2yjgv5alm9kky2e6vyfhnafn3wgd2gjls`
-- **Ethereum:** `0x43b9649985d6789452abe23beb1eb610cee88817`
-- **Solana:** `4qK7eSQemRj85VY9CQp5XHRwX5fNjoSJ1ou4gmqk6jtM`
-- **Litecoin:** `ltc1qp6mya23a73n36dc7r0tfwfphn2v53phmhen99j`
+![Settings Screen](screenshots/settings.png)
 
 ## Installation
 
-- Use [Device Manager app](https://github.com/webosbrew/dev-manager-desktop) - see [Releases](https://github.com/adamff-dev/twitch-adfree-webos/releases) for a
-  prebuilt `.ipk` binary file
-- Use [webOS TV CLI tools](https://webostv.developer.lge.com/develop/tools/cli-installation) -
-  `ares-install twitch...ipk` (for webOS CLI tools configuration see below)
+There are no prebuilt downloads yet, so [build the `.ipk`](#building) first. Then install it with either:
+
+- [Device Manager](https://github.com/webosbrew/dev-manager-desktop)
+- [webOS TV CLI tools](https://webostv.developer.lge.com/develop/tools/cli-installation): `ares-install twitch.alanwynn.v1_1.6.6_all.ipk` (for webOS CLI tools configuration see below)
 
 ## Configuration
 
@@ -93,13 +93,13 @@ luna-send-pub -n 1 'luna://com.webos.service.eim/deleteDevice' '{"appId":"twitch
 - Clone the repository
 
 ```sh
-git clone https://github.com/adamff-dev/twitch-adfree-webos.git
+git clone https://github.com/alanwynn/twitch-adfree-webos.git
 ```
 
 - Enter the folder and build the App, this will generate a `*.ipk` file.
 
 ```sh
-cd twitch-adfree
+cd twitch-adfree-webos
 
 # Install dependencies (need to do this only when updating local repository / package.json is changed)
 npm install
@@ -181,3 +181,7 @@ The following one-liner is convenient for debugging because it chains together a
 ```sh
 pnpm run build && pnpm run package && pnpm run deploy && pnpm run launch
 ```
+
+## License
+
+[GPL-3.0](LICENSE)
